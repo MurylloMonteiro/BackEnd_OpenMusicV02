@@ -4,13 +4,15 @@ import uvicorn
 from controller.input.searchInputControllert import SearchInputRoutes 
 from controller.input.playbackContentController import PlaybackContentRoutes
 
+from service.ServiceScraping.youtubeScraping.CreateMusicLink import CreateMusicLink
+
 app = FastAPI()
+
+
+create = CreateMusicLink()
 
 app.include_router(SearchInputRoutes)
 app.include_router(PlaybackContentRoutes)
-
-
-
 
 
 
