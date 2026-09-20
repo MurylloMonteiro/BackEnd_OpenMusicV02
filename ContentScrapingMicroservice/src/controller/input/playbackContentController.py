@@ -2,6 +2,8 @@ from fastapi import APIRouter
 
 from pydantic import BaseModel
 
+from service.ServiceScraping.youtubeScraping.CreateYoutubeMusicLink import CreateMusicLink
+
 PlaybackContentRoutes = APIRouter()
 
 class PlaybackContent(BaseModel):
@@ -10,8 +12,7 @@ class PlaybackContent(BaseModel):
 
 @PlaybackContentRoutes.post("/play")
 def Playback(playback: PlaybackContent):
-    
-    return {playback.idMusicContent}
+    return CreateMusicLink.createMusicLink(playback.idMusicContent)
 
 
 

@@ -1,14 +1,14 @@
-from dataclasses import dataclass
+from pydantic import BaseModel
 
-@dataclass
-class Music:
+
+class Music(BaseModel):
     title: str
     description: str
     idContentPlatform: int
     OnWhinchPlatform: bool
     musicTime: int 
     postDate: str
-    thumbnail: str
+    thumbnail: str 
 
 
     
