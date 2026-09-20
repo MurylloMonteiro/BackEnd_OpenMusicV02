@@ -7,3 +7,6 @@ class User(BaseModel):
     email: str
     password: str
     isEnable: bool
+    
+    
+    
