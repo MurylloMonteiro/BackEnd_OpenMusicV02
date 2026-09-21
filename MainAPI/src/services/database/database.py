@@ -12,10 +12,10 @@ sessionLocal = sessionmaker(bind=engine)
 
 class Database():
     
-    def initDb():
+    def initDb(self):
         return Base.metadata.create_all(engine)
     
-    def getSession():
+    def getSession(self):
         return sessionLocal()
     
     
