@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from intefaces.database import Idatabase
 
 
-from model.database.playlist import Playlist
+from openMusic.model.database.playlist import Playlist
 
 
 class PlaylistRepository(Idatabase):

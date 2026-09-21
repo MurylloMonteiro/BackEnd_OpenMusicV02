@@ -1,7 +1,7 @@
 from sqlalchemy.orm import mapped_column, Mapped, relationship
 from sqlalchemy import ForeignKey
 
-from services.database.database import Base
+from openMusic.database.database import Base
 
 from .music import Music
 from .playlist import Playlist

@@ -3,18 +3,17 @@ from abc import ABC, abstractmethod
 class Idatabase(ABC):
     
     @abstractmethod
-    def create():
+    def create(self):
         pass
     
     @abstractmethod
-    def get_by_id():
+    def get_by_id(self):
         pass
     
     @abstractmethod
-    def update():
+    def update(self):
         pass
     
     @abstractmethod
-    def delete():
+    def delete(self):
         pass
-    

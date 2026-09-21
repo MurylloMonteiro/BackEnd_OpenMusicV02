@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OpenMusic"
+version = "V02"
+
+[tool.setuptools.packages.find]
+where = ["src"]

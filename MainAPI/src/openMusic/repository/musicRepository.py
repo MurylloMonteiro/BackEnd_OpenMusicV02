@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from intefaces.database import Idatabase
 
-from model.database.music import Music
+from openMusic.model.database.music import Music
 
 class MusicRepository(Idatabase):
     

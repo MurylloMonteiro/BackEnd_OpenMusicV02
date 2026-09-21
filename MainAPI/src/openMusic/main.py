@@ -1,9 +1,9 @@
-from services.database.database import Database
+from openMusic.model.database import music, musicInPlaylist, playlist
+from openMusic.database.database import Database
 
-from model.database import user, playlist, musicInPlaylist, music
+from openMusic.model.database import user
 
-
-from repository.userRepository import UserRepository 
+from openMusic.repository.userRepository import UserRepository 
 
 
 
