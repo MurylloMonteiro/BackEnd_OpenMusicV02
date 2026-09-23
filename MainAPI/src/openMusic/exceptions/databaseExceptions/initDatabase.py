@@ -1,0 +1,3 @@
+class InitDatabaseNotFoundError(Exception):
+    pass
+    

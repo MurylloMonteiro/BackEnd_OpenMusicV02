@@ -1,38 +1,28 @@
-from openMusic.model.database import music, musicInPlaylist, playlist
-from openMusic.database.database import Database
+from fastapi import FastAPI
+import uvicorn
 
+from openMusic.model.database import music, musicInPlaylist, playlist
 from openMusic.model.database import user
+
+from openMusic.database.database import Database
 
 from openMusic.repository.userRepository import UserRepository 
 
+from openMusic.controller.user.crud.userCrudController import userCrudR
+from openMusic.controller.user.auth.userAuthController import userAuthR
+
+app = FastAPI()
+
+app.include_router(userCrudR)
+app.include_router(userAuthR)
 
 
 def main():
+    pass
     
-    
-  
-    
-    db = Database()
-    db.initDb()
-    
-    dbSession = db.getSession()
-    
-    Ur = UserRepository()
-    
-    Ur.create(dbSession, name="Teste1", email="teste1@gmail.com", password="1234")
-    Ur.create(dbSession, name="Teste2", email="teste2@gmail.com", password="1234")
-    Ur.create(dbSession, name="Teste3", email="teste3@gmail.com", password="1234")
-    Ur.create(dbSession, name="Teste4", email="teste4@gmail.com", password="1234")
-    Ur.create(dbSession, name="Teste5", email="teste5@gmail.com", password="1234")
-    Ur.create(dbSession, name="Teste6", email="teste6@gmail.com", password="1234")
-            
-    
-    Users = Ur.get_by_name(session=dbSession, name="Teste1")
-    
-    print(Users.email)
-    
-    
+
     
 
 if __name__ == "__main__":
     main()
+    uvicorn.run("main:app", host='127.0.0.1', port=8000, reload=True)
