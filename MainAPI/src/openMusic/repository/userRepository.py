@@ -9,17 +9,21 @@ from openMusic.model.database.user import User
 class UserRepository(Idatabase):
 
     def create(Self, session: Session, name: str, email: str, password: str) -> User: 
-        newUser = User(
-            name = name,
-            email = email,
-            password = password
-        ) 
-        
-        session.add(newUser)
-        session.commit()
-        session.refresh(newUser)
-
-        return newUser
+        try: 
+            newUser = User(
+                        name = name,
+                        email = email,
+                        password = password
+                    ) 
+                    
+            session.add(newUser)
+            session.commit()
+            session.refresh(newUser)
+            
+            return newUser
+        except:
+            raise "User not created"
+                
 
     def get_by_id(Self, session: Session, userID: int) -> User | None:
             return session.get(User, userID)

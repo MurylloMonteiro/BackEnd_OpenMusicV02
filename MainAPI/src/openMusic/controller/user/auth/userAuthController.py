@@ -1,3 +1,5 @@
+
+
 from fastapi import APIRouter 
 
 from pydantic import BaseModel
@@ -14,9 +16,11 @@ class userResetPassword(BaseModel):
     password: str
     newPassword: str
 
+
 @userAuthR.post("/auth")
 def login(userlogin: userLogin):
     return userlogin
+
 
 @userAuthR.put("/auth")
 def reset_password(userresetpassword: userResetPassword):

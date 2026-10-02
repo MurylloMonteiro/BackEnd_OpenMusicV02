@@ -18,7 +18,10 @@ app.include_router(userAuthR)
 
 
 def main():
-    pass
+    Db = Database()
+    Db.initDb()
+    Db.getSession()
+    
     
 
     
