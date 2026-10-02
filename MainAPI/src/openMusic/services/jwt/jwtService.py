@@ -35,15 +35,15 @@ class JwtToken():
     
     
     
-jwttoken = JwtToken()
+# jwttoken = JwtToken()
 
-token = {
-    "sub": "5",
-    "role": "user",
-    "iss": "mainApi"
-}
+# token = {
+#     "sub": "5",
+#     "role": "user",
+#     "iss": "mainApi"
+# }
 
-createdtoked = jwttoken.create_access_token(token)
+# createdtoked = jwttoken.create_access_token(token)
 
-print("DECODE : ", jwttoken.remove_sub_jwt(createdtoked))
+# print("DECODE : ", jwttoken.remove_sub_jwt(createdtoked))
 

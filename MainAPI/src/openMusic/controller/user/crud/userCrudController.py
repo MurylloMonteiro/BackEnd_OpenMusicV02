@@ -1,11 +1,11 @@
 from fastapi import APIRouter , status
 from fastapi.responses import JSONResponse
-from openMusic.services.user.userService import userService
+from openMusic.services.user.userService import UserService
 from pydantic import BaseModel
 
 userCrudR = APIRouter()
 
-user_servise = userService()
+user_servise = UserService()
 
 class UserController(BaseModel):
     name: str
@@ -20,9 +20,9 @@ def create_user(ucontroller: UserController):
             content={"status": "created"},
             status_code=status.HTTP_201_CREATED
         )
-    except: 
+    except Exception as err : 
         return JSONResponse(
-            content={"status": "Not created"},
+            content={"status": str(err)},
             status_code=status.HTTP_404_NOT_FOUND
         )
  

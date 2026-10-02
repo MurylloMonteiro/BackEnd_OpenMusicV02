@@ -2,6 +2,7 @@ annotated-doc==0.0.5
 annotated-types==0.8.0
 anyio==4.15.1
 astroid==4.0.4
+bcrypt==5.0.0
 click==8.5.0
 dill==0.4.1
 dotenv==0.9.9
@@ -13,13 +14,14 @@ iniconfig==2.3.0
 isort==9.0.1
 mccabe==0.7.0
 mypy_extensions==1.1.0
--e git+ssh://git@github.com/MurylloMonteiro/OpenMusic_ContentScraping.git@330a720c7089fa2d582ac887e578d7c999176f52#egg=OpenMusic&subdirectory=MainAPI
+-e git+ssh://git@github.com/MurylloMonteiro/OpenMusic_ContentScraping.git@55a5bce930866ec17d4590ddff789d8c695da73b#egg=OpenMusic&subdirectory=MainAPI
 packaging==26.3
 platformdirs==4.11.11
 pluggy==1.6.0
 pydantic==2.13.5
 pydantic_core==2.46.5
 Pygments==2.21.0
+PyJWT==2.15.0
 pylint==4.0.8
 pytest==9.1.1
 python-dotenv==1.2.3

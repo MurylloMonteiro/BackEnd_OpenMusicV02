@@ -3,27 +3,43 @@ from openMusic.repository.userRepository import UserRepository
 from openMusic.database.database import Database
 
 from openMusic.services.jwt import jwtService
-
+from openMusic.services.bcrypt.bcryptService import BcryptService
 class UserController(BaseModel):
     name: str
     email: str
     password: str
 
-class userService():
+
+class userLogin(BaseModel):
+    email: str
+    password: str
+
+
+class UserService():
     
     def __init__(self):
         self.user_repository = UserRepository()
         self.database = Database()
-
+        self.bcryptS = BcryptService()
+        
+    def auth_user_password_checker(self, userlogin: userLogin):
+        try:
+            
+            password = self.user_repository.get_by_email(session=self.database.getSession(), email=userlogin.email)   
+            return password
+        except Exception as err :
+            raise err
+        
+        
     def create_user(self, user_controller: UserController):  
         self.database.initDb()
-        
+           
         self.user_repository.create(
             session=self.database.getSession(),
             name=user_controller.name, 
             email=user_controller.email, 
-            password=user_controller.password
-            )
+            password=self.bcryptS.create_hash(user_controller.password)
+        )
     
     def get_all_user(self):
         self.database.initDb()

@@ -1,10 +1,8 @@
 from sqlalchemy import select
-
 from sqlalchemy.orm import Session
-
 from openMusic.intefaces.database import Idatabase
-
 from openMusic.model.database.user import User
+
 
 class UserRepository(Idatabase):
 
@@ -19,10 +17,12 @@ class UserRepository(Idatabase):
             session.add(newUser)
             session.commit()
             session.refresh(newUser)
+            session.close()
             
             return newUser
-        except:
-            raise "User not created"
+        except Exception as err:
+            print(err)
+            raise err
                 
 
     def get_by_id(Self, session: Session, userID: int) -> User | None:
@@ -42,6 +42,8 @@ class UserRepository(Idatabase):
     
     def update(Self) -> User | None:
         pass
+    
+    
     
     def delete(Self) -> User | None:
         pass

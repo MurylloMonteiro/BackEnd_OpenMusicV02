@@ -1,4 +1,4 @@
-
+from openMusic.services.user.userService import UserService
 
 from fastapi import APIRouter 
 
@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 
 userAuthR = APIRouter()
+
+userService = UserService()
 
 class userLogin(BaseModel):
     email: str
@@ -19,7 +21,10 @@ class userResetPassword(BaseModel):
 
 @userAuthR.post("/auth")
 def login(userlogin: userLogin):
-    return userlogin
+    try:
+        return userService.auth_user_password_checker(userlogin=userlogin) 
+    except:
+        return 
 
 
 @userAuthR.put("/auth")
