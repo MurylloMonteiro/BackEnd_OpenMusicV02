@@ -23,8 +23,8 @@ class userResetPassword(BaseModel):
 def login(userlogin: userLogin):
     try:
         return userService.auth_user_password_checker(userlogin=userlogin) 
-    except:
-        return 
+    except Exception as err:
+        return str(err)
 
 
 @userAuthR.put("/auth")

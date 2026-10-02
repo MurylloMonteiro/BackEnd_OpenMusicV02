@@ -8,5 +8,5 @@ class BcryptService():
         return bcrypt.hashpw(password=password.encode("utf-8"), salt=bcrypt.gensalt())
     
     def check_password(self, password: bytes, hashPassword: bytes) -> bool:
-        return bcrypt.checkpw(password=password, hashed_password=hashPassword)
+        return bcrypt.checkpw(password=bytes(password, "utf-8"), hashed_password=hashPassword)
         

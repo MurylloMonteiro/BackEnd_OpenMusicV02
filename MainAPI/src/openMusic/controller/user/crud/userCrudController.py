@@ -22,7 +22,7 @@ def create_user(ucontroller: UserController):
         )
     except Exception as err : 
         return JSONResponse(
-            content={"status": str(err)},
+            content={"status": "User not created"},
             status_code=status.HTTP_404_NOT_FOUND
         )
  

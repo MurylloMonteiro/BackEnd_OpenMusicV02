@@ -1,7 +1,6 @@
 from pydantic import BaseModel
 from openMusic.repository.userRepository import UserRepository
 from openMusic.database.database import Database
-
 from openMusic.services.jwt import jwtService
 from openMusic.services.bcrypt.bcryptService import BcryptService
 class UserController(BaseModel):
@@ -24,9 +23,14 @@ class UserService():
         
     def auth_user_password_checker(self, userlogin: userLogin):
         try:
+            self.database.initDb()
+        
+            userPassword = self.user_repository.get_by_email(session=self.database.getSession(), email=userlogin.email)
             
-            password = self.user_repository.get_by_email(session=self.database.getSession(), email=userlogin.email)   
-            return password
+        
+            if self.bcryptS.check_password(userlogin.password, userPassword.password):
+                return True
+            return False
         except Exception as err :
             raise err
         
