@@ -1,6 +1,7 @@
 from openMusic.services.user.userService import UserService
 
-from fastapi import APIRouter 
+from fastapi import APIRouter, status
+from fastapi.responses import JSONResponse
 
 from pydantic import BaseModel
 
@@ -22,9 +23,15 @@ class userResetPassword(BaseModel):
 @userAuthR.post("/auth")
 def login(userlogin: userLogin):
     try:
-        return userService.auth_user_password_checker(userlogin=userlogin) 
+        return JSONResponse(
+            content={"JWT": userService.auth_user_password_checker(userlogin=userlogin)},
+            status_code=status.HTTP_202_ACCEPTED
+        )
     except Exception as err:
-        return str(err)
+        return JSONResponse(
+            content={"error": err},
+            status_code=status.HTTP_403_FORBIDDEN
+        )
 
 
 @userAuthR.put("/auth")

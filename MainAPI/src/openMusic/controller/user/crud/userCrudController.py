@@ -1,4 +1,4 @@
-from fastapi import APIRouter , status
+from fastapi import APIRouter , status, Header, Request
 from fastapi.responses import JSONResponse
 from openMusic.services.user.userService import UserService
 from pydantic import BaseModel
@@ -27,13 +27,12 @@ def create_user(ucontroller: UserController):
         )
  
  
-#Pegar o usuario pelo sub do token do jwt
-@userCrudR.get("/user/{token}")
-def get_user_by_id(token: int):
+@userCrudR.get("/user")
+def get_user_by_id(authorization: str | None = Header(default=None)):
     try:
-        return user_servise.get_user_by_id(id=token)
-    except:
-        return 
+        return user_servise.get_user_by_id(token=authorization.removeprefix("Bearer "))
+    except Exception as err:
+        return err
 
 @userCrudR.put("/user")
 def update_user():

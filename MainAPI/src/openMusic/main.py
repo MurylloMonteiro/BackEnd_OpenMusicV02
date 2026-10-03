@@ -12,14 +12,14 @@ app.include_router(userCrudR)
 app.include_router(userAuthR)
 
 
-def first_database_init_and_create_tables():        
+def first_database_init_and_create_table():        
     Db = Database()
     Db.initDb()
         
 
 
 def Main():
-    first_database_init_and_create_tables()
+    first_database_init_and_create_table()
 
 
 
