@@ -5,14 +5,21 @@ from openMusic.services.jwt.jwtService import JwtToken
 from openMusic.services.bcrypt.bcryptService import BcryptService
 
 
-class UserController(BaseModel):
+class UserCreate(BaseModel):
     name: str
     email: str
     password: str
 
-class userLogin(BaseModel):
+class UserLogin(BaseModel):
     email: str
     password: str
+    
+    
+class UserUdpate(BaseModel):
+    token: str
+    name: str
+    password: str
+    
 
 class UserService():
     
@@ -22,7 +29,7 @@ class UserService():
         self.bcryptS = BcryptService()
         self.jwttoken = JwtToken()
                 
-    def auth_user_password_checker(self, userlogin: userLogin):
+    def auth_user_password_checker(self, userlogin: UserLogin):
         try:
             self.database.initDb()
             userData = self.user_repository.get_by_email(session=self.database.getSession(), email=userlogin.email)
@@ -31,7 +38,7 @@ class UserService():
         except Exception as err :
             raise err
         
-    def create_user(self, user_controller: UserController):  
+    def create_user(self, user_controller: UserCreate):  
         self.database.initDb()
            
         self.user_repository.create(
@@ -51,8 +58,12 @@ class UserService():
         user = self.user_repository.get_by_id(session=self.database.getSession(), userID=id) 
         return user
     
-    def update_user(self):
+    def update_user(self, userupdate: UserUdpate):
+        
+        
         self.user_repository.update()
+    
+    
     
     
     #Somente usuarios admin podem deletar usuarios

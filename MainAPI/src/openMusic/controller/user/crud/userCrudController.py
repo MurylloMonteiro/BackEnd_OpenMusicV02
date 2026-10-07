@@ -17,7 +17,7 @@ def create_user(ucontroller: UserController):
     try:
         user_servise.create_user(ucontroller)
         return JSONResponse(
-            content={"status": "created"},
+            content={"status": "User created"},
             status_code=status.HTTP_201_CREATED
         )
     except Exception as err : 
