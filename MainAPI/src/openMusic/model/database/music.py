@@ -1,7 +1,7 @@
 from sqlalchemy.orm import mapped_column, Mapped, relationship
 from sqlalchemy import String
 
-from openMusic.database.database import Base
+from openMusic.services.database.database import Base
 
 
 class Music(Base):

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 import uvicorn
 
 from openMusic.model.database import music, musicInPlaylist, playlist, user
-from openMusic.database.database import Database
+from openMusic.services.database.database import Database
 
 from openMusic.controller.user.crud.userCrudController import userCrudR
 from openMusic.controller.user.auth.userAuthController import userAuthR
@@ -19,7 +19,7 @@ app.include_router(playbackContentR)
 
 def first_database_init_and_create_table():        
     Db = Database()
-    Db.initDb()
+    Db.create_tables()
         
 
 

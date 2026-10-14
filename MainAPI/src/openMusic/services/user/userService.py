@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from openMusic.repository.userRepository import UserRepository
-from openMusic.database.database import Database
+from openMusic.services.database.database import Database
 from openMusic.services.jwt.jwtService import JwtToken
 from openMusic.services.bcrypt.bcryptService import BcryptService
 
