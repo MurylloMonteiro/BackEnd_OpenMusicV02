@@ -13,9 +13,8 @@ class CreateMusicLink(ICreateMusicLink):
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info((f"https://www.youtube.com/watch?v={IdMusic}"), download=False)
                 
-            # info["requested_formats"][1]["url"]
-                
-            return info 
+
+            return info["formats"][5] 
 
 
         
