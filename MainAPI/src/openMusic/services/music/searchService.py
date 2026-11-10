@@ -1,5 +1,7 @@
 from dotenv import load_dotenv
 from pydantic import BaseModel
+from pathlib import Path
+from fastapi import HTTPException
 import httpx
 import os
 
@@ -11,17 +13,45 @@ class SearchContent(BaseModel):
 class SearchService():
     
     def __init__(self):
-        load_dotenv()
+        # Resolve the configuration relative to this file, not the shell's cwd.
+        load_dotenv(Path(__file__).resolve().parents[4] / ".env")
     
     async def search_content(self, searchcontent: SearchContent):
-        url = str(os.environ.get("CONTENTSCRP")+"/search")
-        resp = await httpx.AsyncClient().post(
-            url=url,
-            json={
-                "searchContent": str(searchcontent.searchContent),
-                "requestQuantityMusics": int(searchcontent.requestQuantityMusics),
-                "artist": str(searchcontent.artist)
-            })
-    
-        return resp.json()
+        base_url = os.environ.get("CONTENTSCRP")
+        if not base_url:
+            raise HTTPException(
+                status_code=503,
+                detail="CONTENTSCRP não está configurado no MainAPI/.env",
+            )
+
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.post(
+                    f"{base_url.rstrip('/')}/search",
+                    json={
+                        "searchContent": searchcontent.searchContent,
+                        "requestQuantityMusics": searchcontent.requestQuantityMusics,
+                        "artist": searchcontent.artist,
+                    },
+                )
+                resp.raise_for_status()
+                return resp.json()
+        except httpx.ConnectError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "O serviço de busca de músicas não está disponível. "
+                    "Inicie o ContentScrapingMicroservice na porta configurada em CONTENTSCRP."
+                ),
+            ) from exc
+        except httpx.TimeoutException as exc:
+            raise HTTPException(
+                status_code=504,
+                detail="O serviço de busca de músicas demorou para responder.",
+            ) from exc
+        except httpx.HTTPStatusError as exc:
+            raise HTTPException(
+                status_code=502,
+                detail="O serviço de busca de músicas retornou um erro.",
+            ) from exc
         

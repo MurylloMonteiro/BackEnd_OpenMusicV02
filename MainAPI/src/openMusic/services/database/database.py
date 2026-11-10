@@ -18,5 +18,12 @@ class Database:
     def get_session(self):
         return self.session_local()
 
+    # Compatibility with existing service and test callers.
+    def getSession(self):
+        return self.get_session()
+
+    def initDb(self):
+        return None
+
     def create_tables(self):
         Base.metadata.create_all(self.engine)

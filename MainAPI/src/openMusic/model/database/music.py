@@ -11,6 +11,6 @@ class Music(Base):
     name: Mapped[str] = mapped_column(String(150))
     idMusic: Mapped[str] = mapped_column(String(150))
     genere: Mapped[str] = mapped_column(String(100))
-    thumbnail: Mapped[bool] = mapped_column(default=False)
+    thumbnail: Mapped[str] = mapped_column(String(255), default="")
     posTime: Mapped[int]
 

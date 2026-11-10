@@ -14,7 +14,7 @@ class CreateMusicLink(ICreateMusicLink):
             info = ydl.extract_info((f"https://www.youtube.com/watch?v={IdMusic}"), download=False)
                 
 
-            return info["formats"][5] 
+            return info
 
 
         

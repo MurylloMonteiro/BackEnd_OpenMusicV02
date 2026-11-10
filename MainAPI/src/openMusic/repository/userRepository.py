@@ -6,44 +6,43 @@ from openMusic.model.database.user import User
 
 class UserRepository(Idatabase):
 
-    def create(Self, session: Session, name: str, email: str, password: str) -> User: 
-        try: 
-            newUser = User(
-                        name = name,
-                        email = email,
-                        password = password
-                    ) 
-                    
-            session.add(newUser)
-            session.commit()
-            session.refresh(newUser)
-            session.close()
-            
-            return newUser
-        except Exception as err:
-            print(err)
-            raise err
+    def create(self, session: Session, name: str, email: str, password: str) -> User:
+        new_user = User(name=name, email=email, password=password)
+        session.add(new_user)
+        session.commit()
+        session.refresh(new_user)
+        return new_user
                 
 
-    def get_by_id(Self, session: Session, userID: int) -> User | None:
-            return session.get(User, userID)
+    def get_by_id(self, session: Session, userID: int) -> User | None:
+        return session.get(User, userID)
 
-    def get_all_user(Self, session: Session) ->  User | None:
+    def get_all_user(self, session: Session) -> list[User]:
         dataR = select(User)
         return list(session.scalars(dataR))
 
-    def get_by_name(Self, session: Session, name: str) -> User | None:
+    def get_by_name(self, session: Session, name: str) -> User | None:
         dataR = select(User).where(User.name == name)
         return session.scalars(dataR).first()
             
-    def get_by_email(Self, session: Session, email: str) -> User | None:
+    def get_by_email(self, session: Session, email: str) -> User | None:
         dataR = select(User).where(User.email == email)
         return session.scalars(dataR).first()
     
-    def update(Self) -> User | None:
-        pass
-    
-    
-    
-    def delete(Self) -> User | None:
-        pass
+    def update(self, session: Session, user_id: int, values: dict) -> User | None:
+        user = self.get_by_id(session, user_id)
+        if user is None:
+            return None
+        for key, value in values.items():
+            setattr(user, key, value)
+        session.commit()
+        session.refresh(user)
+        return user
+
+    def delete(self, session: Session, user_id: int) -> bool:
+        user = self.get_by_id(session, user_id)
+        if user is None:
+            return False
+        session.delete(user)
+        session.commit()
+        return True

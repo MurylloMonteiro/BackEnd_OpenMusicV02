@@ -59,15 +59,28 @@ class UserService():
         return user
     
     def update_user(self, userupdate: UserUdpate):
-        
-        
-        self.user_repository.update()
+        if isinstance(userupdate, dict):
+            userupdate = UserUdpate(**userupdate)
+        self.database.initDb()
+        user_id = self.jwttoken.remove_sub_jwt(token=userupdate.token)
+        values = {"name": userupdate.name}
+        if userupdate.password:
+            values["password"] = self.bcryptS.create_hash(userupdate.password)
+        session = self.database.getSession()
+        try:
+            return self.user_repository.update(session, user_id, values)
+        finally:
+            session.close()
     
     
     
     
     #Somente usuarios admin podem deletar usuarios
-    def delete_user(self):
-        self.user_repository.delete()
+    def delete_user(self, user_id: int):
+        session = self.database.getSession()
+        try:
+            return self.user_repository.delete(session, user_id)
+        finally:
+            session.close()
     
     
