@@ -1,0 +1,61 @@
+name: Build and deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    # Instale este runner em uma máquina Linux com Docker e acesso ao servidor.
+    runs-on: self-hosted
+
+    env:
+      DEPLOY_HOST: 192.168.5.103
+      DEPLOY_USER: rato
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/OpenMusicV02' }}
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v5
+
+      - name: Construir e exportar imagens Docker
+        run: |
+          docker compose -f docker-compose.yml build
+          docker save \
+            openmusicv02-api:latest \
+            openmusicv02-content-scraping:latest \
+            -o /tmp/openmusic-images.tar
+
+      - name: Configurar SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s' "$DEPLOY_SSH_KEY" | base64 --decode | tr -d '\r' > ~/.ssh/openmusic_deploy
+          chmod 600 ~/.ssh/openmusic_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/openmusic_known_hosts
+          chmod 600 ~/.ssh/openmusic_known_hosts
+
+      - name: Enviar imagens e configuração
+        run: |
+          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+            /tmp/openmusic-images.tar \
+            "$DEPLOY_USER@$DEPLOY_HOST:/tmp/openmusic-images.tar"
+          scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+            docker-compose.server.yml \
+            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.server.yml"
+
+      - name: Atualizar containers no servidor
+        run: |
+          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "docker load -i /tmp/openmusic-images.tar && cd '$DEPLOY_PATH' && test -f MainAPI/.env && docker compose -f docker-compose.server.yml up -d --no-build --force-recreate && rm -f /tmp/openmusic-images.tar"
+
+      - name: Limpar arquivos temporários do runner
+        if: always()
+        run: |
+          rm -f /tmp/openmusic-images.tar ~/.ssh/openmusic_deploy ~/.ssh/openmusic_known_hosts
