@@ -1,86 +1,80 @@
 # OpenMusic V2
 
-O **OpenMusic V2** utiliza uma **arquitetura híbrida**, combinando uma aplicação principal monolítica com microserviços especializados.
+OpenMusic V2 é uma aplicação de música composta por uma API principal em Python/FastAPI e um serviço separado de busca e reprodução. O domínio e os dados ficam na API; o serviço de conteúdo encapsula a integração atual com o YouTube.
 
-## Arquitetura
-
-A **OpenMusic API** é responsável pelo núcleo da aplicação, incluindo:
-
-* Usuários
-* Playlists
-* Dados e metadados
-* Autenticação
-* Entrega das informações necessárias para reprodução
-
-A resolução das fontes de reprodução fica separada em um **microserviço**, responsável por buscar a música em diferentes plataformas e selecionar a melhor fonte disponível.
+## Como funciona
 
 ```text
-              OpenMusic API
-                    │
-                    ▼
-             Music Resolver
-              /     |     \
-             ▼      ▼      ▼
-          Fonte A Fonte B Fonte C
+Cliente ──► MainAPI (FastAPI) ──► SQLite
+                  │
+                  ├──► ContentScrapingMicroservice ──► YouTube
+                  └──► Radio Browser
 ```
 
-## Por que essa abordagem?
+- **MainAPI**: usuários, autenticação JWT, músicas, playlists, busca/reprodução e estações de rádio.
+- **ContentScrapingMicroservice**: busca resultados via `youtube-search` e transforma um ID do YouTube em link de reprodução via `pytubefix`.
+- **Persistência**: SQLite. No Docker Compose, o arquivo está no volume `openmusic-data`, montado em `/data`.
+- **Rádio**: a MainAPI consulta a API pública Radio Browser diretamente; não passa pelo microserviço de scraping.
 
-A parte de resolução é a mais crítica e sujeita a mudanças e falhas externas. Por isso, ela pode ser **escalada independentemente** da aplicação principal.
+O serviço de conteúdo está separado para permitir trocar ou ampliar essa integração. Hoje, o código implementa YouTube como fonte; múltiplas fontes e fallback são possibilidades futuras, não comportamentos atuais.
 
-A utilização de múltiplas fontes também permite implementar **fallbacks**, reduzindo a dependência de uma única plataforma.
+## Requisitos e configuração
 
-### Objetivos
-
-* Escalar o componente mais crítico de forma independente;
-* Reduzir o impacto de falhas externas;
-* Facilitar a adição de novas fontes;
-* Manter o núcleo da aplicação simples e centralizado;
-* Permitir que o sistema evolua gradualmente.
-
-> **OpenMusic V2: um core simples, com serviços especializados e escaláveis.**
-
-## Executar com Docker
-
-Requisitos: Docker Engine e Docker Compose v2.
-
-1. Crie `MainAPI/.env` a partir do exemplo e defina uma chave JWT segura:
-
-   ```sh
-   cp MainAPI/.env.example MainAPI/.env
-   ```
-
-2. Na raiz do projeto, construa e inicie os dois serviços:
-
-   ```sh
-   docker compose up --build
-   ```
-
-A API principal fica em `http://localhost:8000` e o microserviço de scraping em
-`http://localhost:9000`. O banco SQLite é armazenado no volume Docker
-`openmusic-data` e permanece disponível após reiniciar os containers.
-
-Para executar em segundo plano, use `docker compose up --build -d`. Para parar,
-use `docker compose down`. Os dados do banco são mantidos; `docker compose down -v`
-também remove o volume e apaga o banco persistido.
-
-### Enviar as imagens para um servidor
-
-Construa e salve as duas imagens em um arquivo:
+Para execução em containers, instale Docker Engine e Docker Compose v2. Configure o segredo JWT antes de iniciar:
 
 ```sh
-sudo docker compose build
-sudo docker save -o openmusic-images.tar openmusicv02-api:latest openmusicv02-content-scraping:latest
+cp MainAPI/.env.example MainAPI/.env
 ```
 
-Envie `openmusic-images.tar`, `docker-compose.server.yml` e o arquivo
-`MainAPI/.env` (transfira este último por um canal seguro) ao servidor. No
-servidor, carregue as imagens e inicie os serviços:
+Edite `MainAPI/.env` e substitua `JWT_SECRET_KEY` por um segredo aleatório longo. `DATABASE` e `CONTENTSCRP` já têm valores apropriados para a rede do Compose; o Compose também os define para os containers.
+
+## Executar com Docker Compose
+
+Na raiz do repositório:
 
 ```sh
-sudo docker load -i openmusic-images.tar
-sudo docker compose -f docker-compose.server.yml up -d
+docker compose up --build
 ```
 
-Esse fluxo envia imagens Docker; o banco fica em um volume persistente separado
-no servidor. Para migrar um banco existente, faça backup dele separadamente.
+- API principal: `http://localhost:8000` (documentação interativa em `/docs`).
+- Microserviço de scraping: `http://localhost:9000`.
+
+Para rodar em segundo plano, acrescente `-d`. Para parar, execute `docker compose down`. O volume de dados é mantido; `docker compose down -v` remove o volume e apaga o banco persistido.
+
+## Rotas principais
+
+Todas as rotas estão na raiz, sem prefixo `/api`.
+
+| Método e rota | Uso | Acesso |
+|---|---|---|
+| `POST /user` | Criar usuário (`name`, `email`, `password`) | Público |
+| `POST /auth` | Login; retorna `JWT` | Público |
+| `GET/PUT/DELETE /user` | Consultar, atualizar ou excluir usuário | JWT |
+| `POST /search` | Buscar músicas | Público |
+| `POST /play` | Resolver link de reprodução | Público |
+| `GET/POST/PUT/DELETE /music...` | CRUD de músicas | JWT |
+| `GET/POST/PUT/DELETE /playlist...` | Playlists e músicas da playlist | JWT |
+| `GET /radio/stations`, `/radio/countries`, `/radio/languages`, `/radio/tags`, `/radio/stations/top` | Consultar catálogo de rádio | Público |
+| `GET /radio/stations/by-uuid/{uuid}`, `POST /radio/stations/{uuid}/play` | Detalhar/tocar estação | Público |
+
+Para rotas protegidas, envie `Authorization: Bearer <JWT>`. Os modelos e parâmetros completos estão no Swagger em `/docs`.
+
+O corpo de busca atualmente exige `searchContent`, `requestQuantityMusics` e `artist`. A integração YouTube usa o texto e a quantidade; o campo `artist` não é aplicado no filtro. A busca e o catálogo de rádio mantêm caches em memória, que são perdidos ao reiniciar a API.
+
+## Imagens para um servidor
+
+Construa e exporte as imagens na máquina de build:
+
+```sh
+docker compose build
+docker save -o openmusic-images.tar openmusicv02-api:latest openmusicv02-content-scraping:latest
+```
+
+Transfira `openmusic-images.tar`, `docker-compose.server.yml` e `MainAPI/.env` (por canal seguro) ao servidor. Carregue e inicie:
+
+```sh
+docker load -i openmusic-images.tar
+docker compose -f docker-compose.server.yml up -d
+```
+
+O Compose do servidor usa o mesmo volume nomeado para persistir o SQLite naquele servidor. O banco local não é incluído nas imagens; migre-o separadamente se necessário.
