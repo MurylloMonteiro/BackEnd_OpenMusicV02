@@ -3,6 +3,8 @@ import os
 from email.message import EmailMessage
 from dotenv import load_dotenv
 
+import random
+
 load_dotenv()
 
 
@@ -10,6 +12,9 @@ class smtpService:
 
     def __init__(self):
         pass
+
+    def generate_random_code(self):
+        print(random.randint(10000, 99999))
 
     def send_mail(self, tomail, code):
         port = 587
@@ -105,8 +110,3 @@ class smtpService:
                 os.environ.get("MAILADREES"), os.environ.get("MAILAPPPASSWORD")
             )
             server.sendmail(os.environ.get("MAILADREES"), tomail, message.as_string())
-
-
-mail = smtpService()
-
-mail.send_mail(tomail="", code=00000)
