@@ -17,6 +17,7 @@ iniconfig==2.3.0
 isort==9.0.1
 mccabe==0.7.0
 mypy_extensions==1.1.0
+-e git+ssh://git@github.com/MurylloMonteiro/OpenMusic_ContentScraping.git@0237ddd2cc94900b6bec9aea61c3874153c2be3a#egg=OpenMusic&subdirectory=MainAPI
 packaging==26.3
 platformdirs==4.11.11
 pluggy==1.6.0
@@ -25,6 +26,7 @@ pydantic_core==2.46.5
 Pygments==2.21.0
 PyJWT==2.15.0
 pylint==4.0.8
+PyMySQL==1.2.4
 pytest==9.1.1
 python-dotenv==1.2.3
 SQLAlchemy==2.0.54

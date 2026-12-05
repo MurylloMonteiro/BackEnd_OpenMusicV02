@@ -1,18 +1,30 @@
 import os
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, URL
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
 
+
 class Base(DeclarativeBase):
     pass
+
 
 class Database:
 
     def __init__(self):
-        self.engine = create_engine(os.environ["DATABASE"])
+        self.databaseURL = URL.create(
+            "mysql+pymysql",
+            username=os.environ["DATABASEUSER"],
+            password=os.environ["DATABASEPASSWORD"],
+            host=os.environ["DATABASEHOST"],
+            port=int(os.environ.get("DATABASEPORT", "3306")),
+            database=os.environ["DATABASE"],
+            query={"charset": "utf8mb4"},
+        )
+
+        self.engine = create_engine(self.databaseURL, pool_pre_ping=True)
         self.session_local = sessionmaker(bind=self.engine)
 
     def get_session(self):
