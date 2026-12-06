@@ -14,6 +14,8 @@ from openMusic.controller.playlist.crud.playlistCrudController import playlistCr
 from openMusic.controller.radio.radioController import radioR
 from openMusic.services.jwt.jwtService import require_jwt
 
+#a
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
