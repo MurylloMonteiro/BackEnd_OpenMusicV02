@@ -12,3 +12,13 @@ class User(BaseModel):
 class UserCacheCode(BaseModel):
     mail: str
     code: int
+
+
+class userResetPassword(BaseModel):
+    mail: str
+    code: int
+    newPassword: str
+
+
+class userRequestRecoveryPassword(BaseModel):
+    mail: str

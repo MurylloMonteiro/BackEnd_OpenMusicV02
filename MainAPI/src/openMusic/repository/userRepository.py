@@ -41,6 +41,17 @@ class UserRepository(Idatabase):
         session.refresh(user)
         return user
 
+    def update_password(
+        self, session: Session, email: str, password: str
+    ) -> User | None:
+        user = self.get_by_email(session, email)
+        if user is None:
+            return None
+        user.password = password
+        session.commit()
+        session.refresh(user)
+        return user
+
     def delete(self, session: Session, user_id: int) -> bool:
         user = self.get_by_id(session, user_id)
         if user is None:
@@ -53,11 +64,14 @@ class UserRepository(Idatabase):
         temporaryCacheDatabase.append(userCacheCode)
 
     def get_by_email_cache(self, mail: str):
-        print(temporaryCacheDatabase)
-        code = 0
-        for i in range(len(temporaryCacheDatabase)):
-            if mail == temporaryCacheDatabase[i].mail:
-                code = temporaryCacheDatabase[i].code
-                temporaryCacheDatabase.pop(i)
-                print(temporaryCacheDatabase)
-                return code
+        return next(
+            (cached_code for cached_code in temporaryCacheDatabase if cached_code.mail == mail),
+            None,
+        )
+
+    def delete_code_user_cache(self, mail: str) -> bool:
+        for index, cached_code in enumerate(temporaryCacheDatabase):
+            if cached_code.mail == mail:
+                temporaryCacheDatabase.pop(index)
+                return True
+        return False
