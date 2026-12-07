@@ -3,8 +3,8 @@ from sqlalchemy import ForeignKey, UniqueConstraint
 
 from openMusic.services.database.database import Base
 
-from .music import Music
-from .playlist import Playlist
+from openMusic.model.database.music import Music
+from openMusic.model.database.playlist import Playlist
 
 
 class MusicInPlaylist(Base):

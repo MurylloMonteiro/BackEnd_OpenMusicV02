@@ -1,4 +1,4 @@
-from openMusic.database.database import Database
+from openMusic.services.database.database import Database
 
 from sqlalchemy.orm import Session
 

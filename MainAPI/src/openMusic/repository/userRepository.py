@@ -1,7 +1,10 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from openMusic.intefaces.database import Idatabase
+from openMusic.interfaces.database import Idatabase
 from openMusic.model.database.user import User
+from openMusic.model.model.user import UserCacheCode
+
+temporaryCacheDatabase = []
 
 
 class UserRepository(Idatabase):
@@ -12,7 +15,6 @@ class UserRepository(Idatabase):
         session.commit()
         session.refresh(new_user)
         return new_user
-                
 
     def get_by_id(self, session: Session, userID: int) -> User | None:
         return session.get(User, userID)
@@ -24,11 +26,11 @@ class UserRepository(Idatabase):
     def get_by_name(self, session: Session, name: str) -> User | None:
         dataR = select(User).where(User.name == name)
         return session.scalars(dataR).first()
-            
+
     def get_by_email(self, session: Session, email: str) -> User | None:
         dataR = select(User).where(User.email == email)
         return session.scalars(dataR).first()
-    
+
     def update(self, session: Session, user_id: int, values: dict) -> User | None:
         user = self.get_by_id(session, user_id)
         if user is None:
@@ -46,3 +48,16 @@ class UserRepository(Idatabase):
         session.delete(user)
         session.commit()
         return True
+
+    def create_code_user_cache(self, userCacheCode: UserCacheCode):
+        temporaryCacheDatabase.append(userCacheCode)
+
+    def get_by_email_cache(self, mail: str):
+        print(temporaryCacheDatabase)
+        code = 0
+        for i in range(len(temporaryCacheDatabase)):
+            if mail == temporaryCacheDatabase[i].mail:
+                code = temporaryCacheDatabase[i].code
+                temporaryCacheDatabase.pop(i)
+                print(temporaryCacheDatabase)
+                return code

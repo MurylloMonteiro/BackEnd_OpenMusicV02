@@ -7,6 +7,8 @@ class User(BaseModel):
     email: str
     password: str
     isEnable: bool
-    
-    
-    
+
+
+class UserCacheCode(BaseModel):
+    mail: str
+    code: int
