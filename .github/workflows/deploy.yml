@@ -31,12 +31,11 @@ jobs:
       - name: Configurar SSH
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
           printf '%s' "$DEPLOY_SSH_KEY" | base64 --decode | tr -d '\r' > ~/.ssh/openmusic_deploy
           chmod 600 ~/.ssh/openmusic_deploy
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/openmusic_known_hosts
+          printf '%s\n' '192.168.5.109 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILi1c6XHSMPsc/LffEGuowOPsWyT8dG6z4oGHFqK5d8s' > ~/.ssh/openmusic_known_hosts
           chmod 600 ~/.ssh/openmusic_known_hosts
 
       - name: Enviar imagens e configuração
