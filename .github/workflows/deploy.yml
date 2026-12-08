@@ -43,23 +43,23 @@ jobs:
             echo "::error::DEPLOY_SSH_KEY fingerprint mismatch. Expected $expected_fingerprint, got $actual_fingerprint."
             exit 1
           fi
-          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+          ssh -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" true
 
       - name: Enviar imagens e configuração
         run: |
-          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+          ssh -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/MainAPI'"
-          scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+          scp -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
             /tmp/openmusic-images.tar \
             "$DEPLOY_USER@$DEPLOY_HOST:/tmp/openmusic-images.tar"
-          scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+          scp -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
             docker-compose.server.yml \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.server.yml"
 
       - name: Atualizar containers no servidor
         run: |
-          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+          ssh -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "docker load -i /tmp/openmusic-images.tar && cd '$DEPLOY_PATH' && test -f MainAPI/.env && docker compose -f docker-compose.server.yml up -d --no-build --force-recreate && rm -f /tmp/openmusic-images.tar"
 
