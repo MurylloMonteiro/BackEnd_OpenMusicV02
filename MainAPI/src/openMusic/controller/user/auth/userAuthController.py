@@ -18,6 +18,7 @@ class userLogin(BaseModel):
     password: str
 
 
+# auth
 @userAuthR.post("/auth")
 def login(userlogin: userLogin):
     try:
