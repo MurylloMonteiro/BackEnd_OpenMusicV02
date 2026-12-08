@@ -11,7 +11,7 @@ jobs:
     runs-on: self-hosted
 
     env:
-      DEPLOY_HOST: 192.168.5.103
+      DEPLOY_HOST: 192.168.5.109
       DEPLOY_USER: rato
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/OpenMusicV02' }}
 
