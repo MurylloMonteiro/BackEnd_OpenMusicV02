@@ -1,5 +1,5 @@
 services:
-  api:
+  main-api:
     image: openmusicv02-api:latest
     build:
       context: ./MainAPI

@@ -14,7 +14,7 @@ class smtpService:
         pass
 
     def generate_random_code(self):
-        print(random.randint(10000, 99999))
+        return random.randint(10000, 99999)
 
     def send_mail(self, tomail, code):
         port = 587

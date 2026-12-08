@@ -21,7 +21,8 @@ jobs:
 
       - name: Construir e exportar imagens Docker
         run: |
-          docker compose -f docker-compose.yml build
+          docker build -t openmusicv02-api:latest ./MainAPI
+          docker build -t openmusicv02-content-scraping:latest ./ContentScrapingMicroservice
           docker save \
             openmusicv02-api:latest \
             openmusicv02-content-scraping:latest \
@@ -41,7 +42,7 @@ jobs:
       - name: Enviar imagens e configuração
         run: |
           ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+            "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/MainAPI'"
           scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
             /tmp/openmusic-images.tar \
             "$DEPLOY_USER@$DEPLOY_HOST:/tmp/openmusic-images.tar"

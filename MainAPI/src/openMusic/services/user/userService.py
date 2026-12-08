@@ -1,9 +1,11 @@
 from pydantic import BaseModel
+from fastapi import HTTPException
 from openMusic.repository.userRepository import UserRepository
 from openMusic.services.database.database import Database
 from openMusic.services.jwt.jwtService import JwtToken
 from openMusic.services.bcrypt.bcryptService import BcryptService
 from openMusic.services.smtp_send_mail.smtpService import smtpService
+from openMusic.model.model.user import UserCacheCode, userResetPassword
 
 
 class UserCreate(BaseModel):
@@ -32,6 +34,7 @@ class UserService:
 
     def __init__(self):
         self.user_repository = UserRepository()
+        self.smtp_service = smtpService()
         self.database = Database()
         self.bcryptS = BcryptService()
         self.jwttoken = JwtToken()
@@ -91,10 +94,41 @@ class UserService:
         finally:
             session.close()
 
-    def user_recovery_password():
+    def user_request_password_recovery(self, mail: str):
 
-        smtp_service = smtpService()
-        smtp_service.send_mail(
-            tomail="muryllomonteiro209@gmail.com",
-            code=smtp_service.generate_random_code(),
+        user_cache_code = UserCacheCode(
+            mail=mail, code=self.smtp_service.generate_random_code()
         )
+
+        self.user_repository.create_code_user_cache(userCacheCode=user_cache_code)
+
+        self.smtp_service.send_mail(
+            tomail=mail,
+            code=user_cache_code.code,
+        )
+
+    def user_recovery_password(self, userresetpassword: userResetPassword):
+        cached_code = self.user_repository.get_by_email_cache(
+            mail=userresetpassword.mail
+        )
+
+        if cached_code is None or cached_code.code != userresetpassword.code:
+            raise HTTPException(
+                status_code=400, detail="Código de recuperação inválido ou expirado."
+            )
+
+        self.database.initDb()
+        session = self.database.getSession()
+        try:
+            user = self.user_repository.update_password(
+                session=session,
+                email=userresetpassword.mail,
+                password=self.bcryptS.create_hash(userresetpassword.newPassword),
+            )
+            if user is None:
+                raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+            self.user_repository.delete_code_user_cache(userresetpassword.mail)
+            return {"message": "Senha atualizada com sucesso."}
+        finally:
+            session.close()
