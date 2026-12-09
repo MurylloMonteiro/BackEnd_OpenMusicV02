@@ -31,7 +31,10 @@ def get_user_by_id(current_user: dict = Depends(require_jwt)):
 
 @userCrudR.put("/user")
 def update_user(payload: UserUpdateController, current_user: dict = Depends(require_jwt)):
-    updated = user_servise.update_user({"token": "", "name": payload.name, "password": payload.password, "user_id": int(current_user["sub"])})
+    updated = user_servise.update_user(
+        {"token": "", "name": payload.name, "password": payload.password},
+        user_id=int(current_user["sub"]),
+    )
     if updated is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuário não encontrado.")
     return {"message": "Usuário atualizado com sucesso."}

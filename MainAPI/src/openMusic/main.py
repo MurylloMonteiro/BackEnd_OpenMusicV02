@@ -35,10 +35,19 @@ async def http_error_handler(request: Request, exc: HTTPException):
         503: "SERVICE_UNAVAILABLE",
         504: "UPSTREAM_TIMEOUT",
     }
-    message = exc.detail if isinstance(exc.detail, str) else "Não foi possível processar a solicitação."
+    message = (
+        exc.detail
+        if isinstance(exc.detail, str)
+        else "Não foi possível processar a solicitação."
+    )
     return JSONResponse(
         status_code=exc.status_code,
-        content={"error": {"code": codes.get(exc.status_code, "REQUEST_ERROR"), "message": message}},
+        content={
+            "error": {
+                "code": codes.get(exc.status_code, "REQUEST_ERROR"),
+                "message": message,
+            }
+        },
         headers=exc.headers,
     )
 
@@ -47,22 +56,39 @@ async def http_error_handler(request: Request, exc: HTTPException):
 async def validation_error_handler(request: Request, exc: RequestValidationError):
     # Do not return the rejected input: it can contain passwords or tokens.
     fields = [
-        {"field": ".".join(str(part) for part in error["loc"][1:]), "message": "Valor inválido."}
+        {
+            "field": ".".join(str(part) for part in error["loc"][1:]),
+            "message": "Valor inválido.",
+        }
         for error in exc.errors()
     ]
     return JSONResponse(
         status_code=422,
-        content={"error": {"code": "VALIDATION_ERROR", "message": "Os dados enviados são inválidos.", "fields": fields}},
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Os dados enviados são inválidos.",
+                "fields": fields,
+            }
+        },
     )
 
 
 @app.exception_handler(Exception)
 async def unexpected_error_handler(request: Request, exc: Exception):
-    logger.exception("Falha inesperada ao processar %s %s", request.method, request.url.path)
+    logger.exception(
+        "Falha inesperada ao processar %s %s", request.method, request.url.path
+    )
     return JSONResponse(
         status_code=500,
-        content={"error": {"code": "INTERNAL_ERROR", "message": "Ocorreu um erro interno. Tente novamente mais tarde."}},
+        content={
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "Ocorreu um erro interno. Tente novamente mais tarde.",
+            }
+        },
     )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -78,8 +104,6 @@ app.include_router(playbackContentR)
 app.include_router(radioR)
 app.include_router(musicCrudR, dependencies=[Depends(require_jwt)])
 app.include_router(playlistCrudR, dependencies=[Depends(require_jwt)])
-
-#
 
 
 def first_database_init_and_create_table():

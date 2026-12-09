@@ -77,10 +77,9 @@ class UserService:
         finally:
             session.close()
 
-    def update_user(self, userupdate: UserUdpate):
-        user_id = None
+    def update_user(self, userupdate: UserUdpate, user_id: int | None = None):
         if isinstance(userupdate, dict):
-            user_id = userupdate.get("user_id")
+            user_id = user_id or userupdate.get("user_id")
             userupdate = UserUdpate(**{key: value for key, value in userupdate.items() if key != "user_id"})
         self.database.initDb()
         user_id = user_id or self.jwttoken.remove_sub_jwt(token=userupdate.token)
