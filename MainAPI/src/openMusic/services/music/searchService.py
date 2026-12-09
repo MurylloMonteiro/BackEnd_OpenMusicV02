@@ -21,7 +21,7 @@ class SearchService():
         if not base_url:
             raise HTTPException(
                 status_code=503,
-                detail="CONTENTSCRP não está configurado no MainAPI/.env",
+                detail="O serviço de busca de músicas não está configurado.",
             )
 
         try:
@@ -40,8 +40,7 @@ class SearchService():
             raise HTTPException(
                 status_code=503,
                 detail=(
-                    "O serviço de busca de músicas não está disponível. "
-                    "Inicie o ContentScrapingMicroservice na porta configurada em CONTENTSCRP."
+                    "O serviço de busca de músicas não está disponível. Tente novamente mais tarde."
                 ),
             ) from exc
         except httpx.TimeoutException as exc:
@@ -54,4 +53,8 @@ class SearchService():
                 status_code=502,
                 detail="O serviço de busca de músicas retornou um erro.",
             ) from exc
+        except httpx.RequestError as exc:
+            raise HTTPException(status_code=502, detail="Não foi possível consultar o serviço de busca de músicas.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=502, detail="O serviço de busca de músicas retornou uma resposta inválida.") from exc
         

@@ -40,15 +40,19 @@ class UserService:
         self.jwttoken = JwtToken()
 
     def auth_user_password_checker(self, userlogin: UserLogin):
+        self.database.initDb()
+        session = self.database.getSession()
         try:
-            self.database.initDb()
-            userData = self.user_repository.get_by_email(
-                session=self.database.getSession(), email=userlogin.email
+            user_data = self.user_repository.get_by_email(
+                session=session, email=userlogin.email
             )
-            if self.bcryptS.check_password(userlogin.password, userData.password):
-                return self.jwttoken.create_access_token(userData.id)
-        except Exception as err:
-            raise err
+            if user_data is None or not self.bcryptS.check_password(
+                userlogin.password, user_data.password
+            ):
+                return None
+            return self.jwttoken.create_access_token(user_data.id)
+        finally:
+            session.close()
 
     def create_user(self, user_controller: UserCreate):
         self.database.initDb()
@@ -66,17 +70,20 @@ class UserService:
 
     def get_user_by_id(self, token: str):
         self.database.initDb()
-        id = self.jwttoken.remove_sub_jwt(token=token)
-        user = self.user_repository.get_by_id(
-            session=self.database.getSession(), userID=id
-        )
-        return user
+        user_id = token if isinstance(token, int) else self.jwttoken.remove_sub_jwt(token=token)
+        session = self.database.getSession()
+        try:
+            return self.user_repository.get_by_id(session=session, userID=int(user_id))
+        finally:
+            session.close()
 
     def update_user(self, userupdate: UserUdpate):
+        user_id = None
         if isinstance(userupdate, dict):
-            userupdate = UserUdpate(**userupdate)
+            user_id = userupdate.get("user_id")
+            userupdate = UserUdpate(**{key: value for key, value in userupdate.items() if key != "user_id"})
         self.database.initDb()
-        user_id = self.jwttoken.remove_sub_jwt(token=userupdate.token)
+        user_id = user_id or self.jwttoken.remove_sub_jwt(token=userupdate.token)
         values = {"name": userupdate.name}
         if userupdate.password:
             values["password"] = self.bcryptS.create_hash(userupdate.password)

@@ -21,7 +21,7 @@ class PlaybackService:
         if not base_url:
             raise HTTPException(
                 status_code=503,
-                detail="CONTENTSCRP não está configurado na MainAPI.",
+                detail="O serviço de reprodução não está configurado.",
             )
 
         try:

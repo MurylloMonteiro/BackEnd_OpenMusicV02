@@ -43,6 +43,11 @@ class RadioService:
                 status_code=502,
                 detail="Não foi possível consultar o serviço Radio Browser.",
             ) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(
+                status_code=502,
+                detail="O serviço Radio Browser retornou uma resposta inválida.",
+            ) from exc
 
     async def search_stations(self, filters: dict):
         params = {key: value for key, value in filters.items() if value is not None}
