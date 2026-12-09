@@ -72,7 +72,7 @@ O workflow `.github/workflows/deploy.yml` constrói e publica somente o `Content
   - `DEPLOY_HOST`: hostname ou IP do servidor.
   - `DEPLOY_USER`: usuário SSH de deploy.
   - `DEPLOY_SSH_KEY`: chave privada SSH PEM/OpenSSH codificada em base64 (o workflow decodifica sem imprimir o conteúdo).
-  - `DEPLOY_KNOWN_HOSTS`: linha(s) de `known_hosts` para o host SSH. Obtenha e confira a chave por um canal confiável antes de cadastrá-la; o workflow exige `StrictHostKeyChecking=yes`.
+- A chave pública do servidor já conhecida pelo projeto fica fixada no workflow, e a conexão exige `StrictHostKeyChecking=yes`. `DEPLOY_HOST` precisa corresponder ao endereço fixado (`192.168.5.109`); se o servidor mudar de chave ou endereço, atualize a entrada após verificar a nova chave por um canal confiável.
 - Opcionalmente, cadastre a **repository variable** `DEPLOY_PATH`; o padrão é `/home/rato/openmusic`.
 - O usuário SSH precisa acessar `~/openmusic` (ou `DEPLOY_PATH`), gravar `docker-compose.server.yml` e executar `docker compose` e comandos Docker. Restrinja a chave/conta ao servidor e às permissões necessárias.
 - Na primeira vez, deixe o pacote GHCR privado e faça login **no servidor** com um token classic do GitHub com somente `read:packages`, pertencente a uma conta que tenha acesso ao pacote. O token não vai para o repositório nem para o workflow:

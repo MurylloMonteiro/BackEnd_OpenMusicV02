@@ -57,14 +57,12 @@ jobs:
       - name: Configurar SSH com host verificado
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$DEPLOY_SSH_KEY" || { echo "::error::Configure repository secret DEPLOY_SSH_KEY (base64-encoded private key)."; exit 1; }
-          test -n "$DEPLOY_KNOWN_HOSTS" || { echo "::error::Configure repository secret DEPLOY_KNOWN_HOSTS."; exit 1; }
           install -d -m 700 ~/.ssh
           printf '%s' "$DEPLOY_SSH_KEY" | base64 --decode | tr -d '\r' > ~/.ssh/openmusic_deploy
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' '192.168.5.109 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILi1c6XHSMPsc/LffEGuowOPsWyT8dG6z4oGHFqK5d8s' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/openmusic_deploy ~/.ssh/known_hosts
       - name: Enviar Compose de produção
         env:
