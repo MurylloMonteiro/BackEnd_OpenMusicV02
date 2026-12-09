@@ -13,7 +13,7 @@ jobs:
     env:
       DEPLOY_HOST: 192.168.5.109
       DEPLOY_USER: rato
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/OpenMusicV02' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
 
     steps:
       - name: Baixar o código
