@@ -4,12 +4,9 @@ services:
     env_file:
       - ./MainAPI/.env
     environment:
-      DATABASE: sqlite:////data/openmusic.db
       CONTENTSCRP: http://content-scraping:9000
     ports:
       - "8000:8000"
-    volumes:
-      - openmusic-data:/data
     depends_on:
       - content-scraping
     restart: unless-stopped
@@ -20,5 +17,3 @@ services:
       - "9000:9000"
     restart: unless-stopped
 
-volumes:
-  openmusic-data:

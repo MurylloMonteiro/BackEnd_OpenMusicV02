@@ -30,6 +30,8 @@ app.include_router(radioR)
 app.include_router(musicCrudR, dependencies=[Depends(require_jwt)])
 app.include_router(playlistCrudR, dependencies=[Depends(require_jwt)])
 
+#
+
 
 def first_database_init_and_create_table():
     Db = Database()

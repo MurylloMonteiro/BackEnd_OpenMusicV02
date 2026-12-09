@@ -13,20 +13,20 @@ Cliente ──► MainAPI (FastAPI) ──► SQLite
 
 - **MainAPI**: usuários, autenticação JWT, músicas, playlists, busca/reprodução e estações de rádio.
 - **ContentScrapingMicroservice**: busca resultados via `youtube-search` e transforma um ID do YouTube em link de reprodução via `pytubefix`.
-- **Persistência**: SQLite. No Docker Compose, o arquivo está no volume `openmusic-data`, montado em `/data`.
+- **Persistência**: MySQL externo, já provisionado fora dos containers da aplicação.
 - **Rádio**: a MainAPI consulta a API pública Radio Browser diretamente; não passa pelo microserviço de scraping.
 
 O serviço de conteúdo está separado para permitir trocar ou ampliar essa integração. Hoje, o código implementa YouTube como fonte; múltiplas fontes e fallback são possibilidades futuras, não comportamentos atuais.
 
 ## Requisitos e configuração
 
-Para execução em containers, instale Docker Engine e Docker Compose v2. Configure o segredo JWT antes de iniciar:
+Para execução em containers, instale Docker Engine e Docker Compose v2. Configure a conexão MySQL e os segredos em `MainAPI/.env`:
 
 ```sh
 cp MainAPI/.env.example MainAPI/.env
 ```
 
-Edite `MainAPI/.env` e substitua `JWT_SECRET_KEY` por um segredo aleatório longo. `DATABASE` e `CONTENTSCRP` já têm valores apropriados para a rede do Compose; o Compose também os define para os containers.
+Preencha `DATABASE`, `DATABASEUSER`, `DATABASEPASSWORD`, `DATABASEHOST` e `DATABASEPORT` com os dados do MySQL existente. O host precisa ser acessível a partir dos containers; `localhost` aponta para o container da API. Substitua `JWT_SECRET_KEY` por um segredo aleatório longo. O Compose define `CONTENTSCRP` para a rede interna.
 
 ## Executar com Docker Compose
 
@@ -39,7 +39,7 @@ docker compose up --build
 - API principal: `http://localhost:8000` (documentação interativa em `/docs`).
 - Microserviço de scraping: `http://localhost:9000`.
 
-Para rodar em segundo plano, acrescente `-d`. Para parar, execute `docker compose down`. O volume de dados é mantido; `docker compose down -v` remove o volume e apaga o banco persistido.
+Para rodar em segundo plano, acrescente `-d`. Para parar, execute `docker compose down`. Os dados do MySQL externo não são removidos por esse comando.
 
 ## Rotas principais
 
@@ -63,18 +63,27 @@ O corpo de busca atualmente exige `searchContent`, `requestQuantityMusics` e `ar
 
 ## Imagens para um servidor
 
-Construa e exporte as imagens na máquina de build:
+Na máquina de build, configure `MainAPI/.env` como descrito acima. Construa e empacote as duas imagens do projeto:
 
 ```sh
 docker compose build
 docker save -o openmusic-images.tar openmusicv02-api:latest openmusicv02-content-scraping:latest
 ```
 
-Transfira `openmusic-images.tar`, `docker-compose.server.yml` e `MainAPI/.env` (por canal seguro) ao servidor. Carregue e inicie:
+Transfira `openmusic-images.tar`, `docker-compose.server.yml` e `MainAPI/.env` ao servidor por um canal seguro. Por exemplo, substitua `usuario@servidor` pelo usuário e endereço SSH do servidor:
 
 ```sh
+ssh usuario@servidor 'mkdir -p ~/openmusic/MainAPI'
+scp openmusic-images.tar docker-compose.server.yml usuario@servidor:~/openmusic/
+scp MainAPI/.env usuario@servidor:~/openmusic/MainAPI/.env
+```
+
+No servidor, carregue as imagens e inicie os serviços:
+
+```sh
+cd ~/openmusic
 docker load -i openmusic-images.tar
 docker compose -f docker-compose.server.yml up -d
 ```
 
-O Compose do servidor usa o mesmo volume nomeado para persistir o SQLite naquele servidor. O banco local não é incluído nas imagens; migre-o separadamente se necessário.
+O MySQL permanece no servidor ou serviço externo configurado em `MainAPI/.env`; ele não é incluído nas imagens. Libere as portas `8000` e `9000` no firewall se os serviços precisarem ser acessados diretamente pela internet; em produção, é comum publicar apenas a API por meio de um proxy HTTPS.
