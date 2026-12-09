@@ -1,6 +1,6 @@
 services:
   main-api:
-    image: openmusicv02-api:latest
+    image: ${MAIN_API_IMAGE:-ghcr.io/muryllomonteiro/openmusic-main-api:main}
     env_file:
       - ./MainAPI/.env
     environment:

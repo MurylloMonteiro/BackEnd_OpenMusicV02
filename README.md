@@ -63,7 +63,7 @@ O corpo de busca atualmente exige `searchContent`, `requestQuantityMusics` e `ar
 
 ## Publicação do microserviço no servidor
 
-O workflow `.github/workflows/deploy.yml` constrói e publica somente o `ContentScrapingMicroservice` no GitHub Container Registry (GHCR). Um push em `main` inicia o fluxo quando muda `ContentScrapingMicroservice/`, `docker-compose.server.yml` ou o próprio workflow. A imagem recebe uma tag imutável `sha-<commit>` e a tag móvel `main`; o deploy sempre usa a tag do commit. A MainAPI continua usando a imagem já instalada no servidor.
+O workflow `.github/workflows/deploy.yml` constrói e publica imagens no GitHub Container Registry (GHCR). Mudanças em `ContentScrapingMicroservice/` publicam e atualizam somente `content-scraping`; mudanças em `MainAPI/` publicam e atualizam somente `main-api`. Mudanças em `docker-compose.server.yml` ou no workflow, e a execução manual, processam ambos. Cada imagem recebe uma tag `sha-<commit>` e a tag móvel `main`; o deploy usa a tag do commit. O build da MainAPI usa `MainAPI/Dockerfile`, cujo `.dockerignore` exclui `.env`.
 
 ### Pré-requisitos e configuração inicial
 
@@ -72,7 +72,7 @@ O workflow `.github/workflows/deploy.yml` constrói e publica somente o `Content
 - A chave pública do servidor já conhecida pelo projeto fica fixada no workflow, e a conexão exige `StrictHostKeyChecking=yes`. Se o servidor mudar de endereço ou chave, atualize as referências após verificar a chave por um canal confiável.
 - Opcionalmente, cadastre a **repository variable** `DEPLOY_PATH`; o padrão é `/home/rato/openmusic`.
 - O usuário SSH precisa acessar `~/openmusic` (ou `DEPLOY_PATH`), gravar `docker-compose.server.yml` e executar `docker compose` e comandos Docker. Restrinja a chave/conta ao servidor e às permissões necessárias.
-- Na primeira vez, deixe o pacote GHCR privado e faça login **no servidor** com um token classic do GitHub com somente `read:packages`, pertencente a uma conta que tenha acesso ao pacote. O token não vai para o repositório nem para o workflow:
+- Na primeira vez, deixe os pacotes GHCR privados e faça login **no servidor** com um token classic do GitHub com somente `read:packages`, pertencente a uma conta que tenha acesso aos pacotes. O token não vai para o repositório nem para o workflow:
 
   ```sh
   printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io --username SEU_USUARIO --password-stdin
@@ -82,7 +82,7 @@ O workflow `.github/workflows/deploy.yml` constrói e publica somente o `Content
 
 ### Disparar e verificar
 
-Faça push de uma alteração relevante em `main` ou abra **Actions → Publish and deploy content scraping → Run workflow** para iniciar manualmente. O deploy espera a publicação completar, envia o Compose, puxa a tag `sha-<commit>` e recria apenas `content-scraping` com `--no-deps --no-build`. Falhas de build, publicação, SSH, pull ou recriação fazem o job falhar.
+Faça push de uma alteração relevante em `main` ou abra **Actions → Publish and deploy OpenMusic services → Run workflow** para iniciar manualmente. O deploy espera a publicação completar, envia o Compose, puxa a tag `sha-<commit>` para os serviços alterados e recria somente esses serviços com `--no-deps --no-build`. Falhas de build, publicação, SSH, pull ou recriação fazem o job falhar.
 
 Para verificar no servidor:
 
@@ -90,11 +90,13 @@ Para verificar no servidor:
 cd ~/openmusic
 docker compose -f docker-compose.server.yml ps content-scraping
 docker compose -f docker-compose.server.yml logs --tail=100 content-scraping
+docker compose -f docker-compose.server.yml ps main-api
+docker compose -f docker-compose.server.yml logs --tail=100 main-api
 ```
 
 ### Rollback
 
-As tags `sha-<commit>` permanecem referências específicas para reverter. No servidor, substitua `<commit-anterior>` pela tag previamente implantada e rode:
+As tags `sha-<commit>` permanecem referências específicas para reverter. No servidor, substitua `<commit-anterior>` pela tag desejada. Para reverter o scraping:
 
 ```sh
 cd ~/openmusic
@@ -102,4 +104,11 @@ CONTENT_SCRAPING_IMAGE=ghcr.io/muryllomonteiro/openmusic-contentscraping:sha-<co
 CONTENT_SCRAPING_IMAGE=ghcr.io/muryllomonteiro/openmusic-contentscraping:sha-<commit-anterior> docker compose -f docker-compose.server.yml up -d --no-build --no-deps content-scraping
 ```
 
-O MySQL e os dados permanecem externos aos containers. Para operação manual dos dois serviços, a imagem da MainAPI segue `openmusicv02-api:latest` e exige que ela já exista no servidor.
+Para reverter a MainAPI, use:
+
+```sh
+MAIN_API_IMAGE=ghcr.io/muryllomonteiro/openmusic-main-api:sha-<commit-anterior> docker compose -f docker-compose.server.yml pull main-api
+MAIN_API_IMAGE=ghcr.io/muryllomonteiro/openmusic-main-api:sha-<commit-anterior> docker compose -f docker-compose.server.yml up -d --no-build --no-deps main-api
+```
+
+O MySQL e os dados permanecem externos aos containers. Nenhum dos deploys toca em `MainAPI/.env` ou reinicia o outro serviço.
