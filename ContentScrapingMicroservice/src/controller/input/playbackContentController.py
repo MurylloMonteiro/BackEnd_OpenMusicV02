@@ -7,7 +7,7 @@ from service.ServiceScraping.youtubeScraping.CreateYoutubeMusicLink import Creat
 PlaybackContentRoutes = APIRouter()
 
 class PlaybackContent(BaseModel):
-    idMusicContent: str = Field(min_length=1, max_length=200)
+    idMusicContent: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
     sourceApplication: str = Field(min_length=1, max_length=100)
 
 @PlaybackContentRoutes.post("/play")

@@ -1,75 +1,88 @@
-name: Build and deploy
+name: Publish and deploy content scraping
 
 on:
   push:
     branches:
       - main
+    paths:
+      - 'ContentScrapingMicroservice/**'
+      - 'docker-compose.server.yml'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/muryllomonteiro/openmusic-contentscraping
 
 jobs:
-  deploy:
-    # Instale este runner em uma máquina Linux com Docker e acesso ao servidor.
-    runs-on: self-hosted
-
-    env:
-      DEPLOY_HOST: 192.168.5.109
-      DEPLOY_USER: rato
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
-
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.image }}
     steps:
-      - name: Baixar o código
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Autenticar no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Preparar tags
+        id: image
+        run: echo "image=${IMAGE_NAME}:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Construir e publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ContentScrapingMicroservice
+          file: ./ContentScrapingMicroservice/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.image.outputs.image }}
+            ${{ env.IMAGE_NAME }}:main
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-      - name: Construir e exportar imagens Docker
-        run: |
-          docker build -t openmusicv02-api:latest ./MainAPI
-          docker build -t openmusicv02-content-scraping:latest ./ContentScrapingMicroservice
-          docker save \
-            openmusicv02-api:latest \
-            openmusicv02-content-scraping:latest \
-            -o /tmp/openmusic-images.tar
-
-      - name: Configurar SSH
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configurar SSH com host verificado
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
           printf '%s' "$DEPLOY_SSH_KEY" | base64 --decode | tr -d '\r' > ~/.ssh/openmusic_deploy
-          chmod 600 ~/.ssh/openmusic_deploy
-          printf '%s\n' '192.168.5.109 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILi1c6XHSMPsc/LffEGuowOPsWyT8dG6z4oGHFqK5d8s' > ~/.ssh/openmusic_known_hosts
-          chmod 600 ~/.ssh/openmusic_known_hosts
-          actual_fingerprint="$(ssh-keygen -y -f ~/.ssh/openmusic_deploy | ssh-keygen -lf - | awk '{print $2}')"
-          expected_fingerprint='SHA256:58DjEQ3MoskaUUjpduDMYSlTIdy5zj/xtoctBYpQVoU'
-          if [ "$actual_fingerprint" != "$expected_fingerprint" ]; then
-            echo "::error::DEPLOY_SSH_KEY fingerprint mismatch. Expected $expected_fingerprint, got $actual_fingerprint."
-            exit 1
-          fi
-          ssh -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" true
-
-      - name: Enviar imagens e configuração
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/openmusic_deploy ~/.ssh/known_hosts
+      - name: Enviar Compose de produção
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
         run: |
-          ssh -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/MainAPI'"
-          scp -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
-            /tmp/openmusic-images.tar \
-            "$DEPLOY_USER@$DEPLOY_HOST:/tmp/openmusic-images.tar"
-          scp -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
-            docker-compose.server.yml \
-            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.server.yml"
-
-      - name: Atualizar containers no servidor
+          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes \
+            docker-compose.server.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.server.yml"
+      - name: Pull e recriar somente content-scraping
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
+          IMAGE: ${{ needs.publish.outputs.image }}
         run: |
-          ssh -F /dev/null -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/openmusic_known_hosts -o StrictHostKeyChecking=yes \
+          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
-            "set -e; \
-            docker load -i /tmp/openmusic-images.tar; \
-            cd '$DEPLOY_PATH' || { echo 'Deploy path not found: $DEPLOY_PATH' >&2; exit 1; }; \
-            test -f MainAPI/.env || { echo 'Missing required file: $DEPLOY_PATH/MainAPI/.env' >&2; exit 1; }; \
-            docker compose -f docker-compose.server.yml config --quiet; \
-            docker compose -f docker-compose.server.yml up -d --no-build --force-recreate; \
-            rm -f /tmp/openmusic-images.tar"
-
-      - name: Limpar arquivos temporários do runner
+            "cd '$DEPLOY_PATH' && test -f MainAPI/.env && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml config --quiet && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml pull content-scraping && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml up -d --no-build --no-deps content-scraping"
+      - name: Remover chave temporária
         if: always()
-        run: |
-          rm -f /tmp/openmusic-images.tar ~/.ssh/openmusic_deploy ~/.ssh/openmusic_known_hosts
+        run: rm -f ~/.ssh/openmusic_deploy ~/.ssh/known_hosts

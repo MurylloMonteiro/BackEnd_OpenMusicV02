@@ -12,9 +12,7 @@ services:
     restart: unless-stopped
 
   content-scraping:
-    image: openmusicv02-content-scraping:latest
-    build:
-      context: ./ContentScrapingMicroservice
+    image: ${CONTENT_SCRAPING_IMAGE:-ghcr.io/muryllomonteiro/openmusic-contentscraping:main}
     ports:
       - "9000:9000"
     restart: unless-stopped
