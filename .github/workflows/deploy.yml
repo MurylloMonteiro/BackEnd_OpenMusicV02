@@ -59,6 +59,9 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
+          set -euo pipefail
+          test -n "$DEPLOY_SSH_KEY" || { echo "::error::Configure repository secret DEPLOY_SSH_KEY (base64-encoded private key)."; exit 1; }
+          test -n "$DEPLOY_KNOWN_HOSTS" || { echo "::error::Configure repository secret DEPLOY_KNOWN_HOSTS."; exit 1; }
           install -d -m 700 ~/.ssh
           printf '%s' "$DEPLOY_SSH_KEY" | base64 --decode | tr -d '\r' > ~/.ssh/openmusic_deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
@@ -69,9 +72,12 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
         run: |
-          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes \
+          set -euo pipefail
+          test -n "$DEPLOY_HOST" || { echo "::error::Configure repository secret DEPLOY_HOST."; exit 1; }
+          test -n "$DEPLOY_USER" || { echo "::error::Configure repository secret DEPLOY_USER."; exit 1; }
+          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
-          scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes \
+          scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes \
             docker-compose.server.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.server.yml"
       - name: Pull e recriar somente content-scraping
         env:
@@ -80,7 +86,10 @@ jobs:
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
           IMAGE: ${{ needs.publish.outputs.image }}
         run: |
-          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes \
+          set -euo pipefail
+          test -n "$DEPLOY_HOST" || { echo "::error::Configure repository secret DEPLOY_HOST."; exit 1; }
+          test -n "$DEPLOY_USER" || { echo "::error::Configure repository secret DEPLOY_USER."; exit 1; }
+          ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "cd '$DEPLOY_PATH' && test -f MainAPI/.env && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml config --quiet && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml pull content-scraping && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml up -d --no-build --no-deps content-scraping"
       - name: Remover chave temporária
