@@ -15,6 +15,8 @@ permissions:
 
 env:
   IMAGE_NAME: ghcr.io/muryllomonteiro/openmusic-contentscraping
+  DEPLOY_HOST: 192.168.5.109
+  DEPLOY_USER: rato
 
 jobs:
   publish:
@@ -66,27 +68,19 @@ jobs:
           chmod 600 ~/.ssh/openmusic_deploy ~/.ssh/known_hosts
       - name: Enviar Compose de produção
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
         run: |
           set -euo pipefail
-          test -n "$DEPLOY_HOST" || { echo "::error::Configure repository secret DEPLOY_HOST."; exit 1; }
-          test -n "$DEPLOY_USER" || { echo "::error::Configure repository secret DEPLOY_USER."; exit 1; }
           ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
           scp -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes \
             docker-compose.server.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.server.yml"
       - name: Pull e recriar somente content-scraping
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/rato/openmusic' }}
           IMAGE: ${{ needs.publish.outputs.image }}
         run: |
           set -euo pipefail
-          test -n "$DEPLOY_HOST" || { echo "::error::Configure repository secret DEPLOY_HOST."; exit 1; }
-          test -n "$DEPLOY_USER" || { echo "::error::Configure repository secret DEPLOY_USER."; exit 1; }
           ssh -i ~/.ssh/openmusic_deploy -o IdentitiesOnly=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "cd '$DEPLOY_PATH' && test -f MainAPI/.env && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml config --quiet && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml pull content-scraping && CONTENT_SCRAPING_IMAGE='$IMAGE' docker compose -f docker-compose.server.yml up -d --no-build --no-deps content-scraping"
