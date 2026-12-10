@@ -16,6 +16,14 @@ class PlaylistPayload(BaseModel):
     nameUserCreate: str
 
 
+class PlaylistUpdatePayload(BaseModel):
+    name: str | None = None
+    isPrivate: bool | None = None
+    genere: str | None = None
+    thumbnail: str | None = None
+    nameUserCreate: str | None = None
+
+
 class AddMusicPayload(BaseModel):
     music_id: int
 
@@ -83,8 +91,11 @@ def remove_music_from_playlist(playlist_id: int, music_id: int):
 
 
 @playlistCrudR.put("/playlist/{playlist_id}")
-def update_playlist(playlist_id: int, playlist: PlaylistPayload):
-    result = playlist_service.update(playlist_id, playlist.model_dump(exclude_unset=True))
+def update_playlist(playlist_id: int, playlist: PlaylistUpdatePayload):
+    values = playlist.model_dump(exclude_unset=True)
+    if not values:
+        raise HTTPException(status_code=400, detail="No playlist fields provided")
+    result = playlist_service.update(playlist_id, values)
     if result is None:
         raise HTTPException(status_code=404, detail="Playlist not found")
     return result
